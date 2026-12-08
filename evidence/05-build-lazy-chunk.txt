@@ -1,0 +1,8 @@
+vite v5.4.21 building for production...
+transforming (1) index.html...
+44 modules transformed.
+dist/index.html                       0.43 kB | gzip:  0.30 kB
+dist/assets/index-C1nha4jp.css        2.91 kB | gzip:  0.95 kB
+dist/assets/AgentPanel-BFEU1Rcf.js    2.50 kB | gzip:  1.08 kB
+dist/assets/index-DYgRHd3q.js       174.82 kB | gzip: 56.79 kB
+built in 226ms

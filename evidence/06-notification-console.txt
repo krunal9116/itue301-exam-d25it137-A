@@ -1,0 +1,9 @@
+MongoDB connected: ac-iuqnirv-shard-00-00.e0j0iie.mongodb.net
+SwiftParcel API server running on port 5001
+[NOTIFY] start 2026-12-08T08:34:09.847Z | trackingId=SP17967188495848152 destination=Surat email=testcustomer1@example.com
+[POST] [/api/v1/parcels] [201] [395.82 ms]
+[NOTIFY] start 2026-12-08T08:34:10.240Z | trackingId=SP17967188499802762 destination=Rajkot email=testcustomer1@example.com
+[POST] [/api/v1/parcels] [201] [375.74 ms]
+[GET] [/api/v1/parcels/my] [200] [111.03 ms]
+[NOTIFY] done 2026-12-08T08:34:11.847Z | trackingId=SP17967188495848152
+[NOTIFY] done 2026-12-08T08:34:12.241Z | trackingId=SP17967188499802762

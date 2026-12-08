@@ -15,5 +15,8 @@
     "jsonwebtoken": "^9.0.2",
     "mongoose": "^8.4.0",
     "node-cache": "^5.1.2"
+  },
+  "devDependencies": {
+    "newman": "^6.2.3"
   }
 }

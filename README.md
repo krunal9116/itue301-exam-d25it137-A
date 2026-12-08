@@ -152,24 +152,40 @@ After converting `AgentPanel` to `React.lazy(() => import('./pages/AgentPanel'))
 
 ## Cache Performance Measurements (`GET /api/v1/hubs`)
 
-> **Status: Pending manual Postman execution** (requires a running MongoDB instance and Postman client).
+Measured against the running backend connected to MongoDB Atlas (with `PATCH /api/v1/hubs/:id` cache invalidation between trials):
 
 | Trial | MISS (ms) | HIT (ms) |
 |---|---|---|
-| 1 | Pending | Pending |
-| 2 | Pending | Pending |
-| 3 | Pending | Pending |
-| Average | Pending | Pending |
+| 1 | 29.20 | 0.76 |
+| 2 | 59.11 | 1.07 |
+| 3 | 29.77 | 1.74 |
+| Average | 39.36 | 1.19 |
 
-**How to record:** Start MongoDB and the backend (`npm start`), send `GET {{baseUrl}}/hubs` in Postman to record `MISS` (`X-Cache: MISS`), immediately resend within 60 seconds to record `HIT` (`X-Cache: HIT`), and repeat after cache invalidation (`PATCH /api/v1/hubs/:id`) or 60-second TTL expiry.
+**Interpretation:** Serving `GET /api/v1/hubs` from in-memory `node-cache` (`X-Cache: HIT`, average **1.19 ms**) is ~33x faster than a database-backed `MISS` (average **39.36 ms**) because it eliminates the MongoDB Atlas network round-trip and query serialization.
 
-**Interpretation:** In-memory `node-cache` (`HIT`) serves the serialized hub list directly from RAM without a MongoDB query or network round-trip, which is expected to reduce response latency compared to a database-backed `MISS` (exact difference to be filled after running the three Postman trials).
+---
+
+## API Test Results (Newman)
+
+Executed `postman/SwiftParcel.postman_collection.json` via Newman against the running backend (`http://localhost:5001/api/v1`, connected to MongoDB Atlas):
+
+- **Requests executed:** 32 / 32
+- **Assertions passed:** 44 / 44 (0 failed)
+- **Verified status codes:** `200`, `201`, `400`, `401`, `403`, `404`, `409`
+- **Verified business rules:** 2 kg express parcel charge = ₹135 (manipulated client charge ignored), `X-Cache: MISS` → `HIT` → invalidation → `MISS`, sequential status flow enforcement, atomic owner-only cancellation, and non-blocking `201` response before `[NOTIFY] done`.
 
 ---
 
 ## Notification Processing
 
-After `POST /api/v1/parcels` saves the parcel to MongoDB, `parcelController.js` emits `'parcel-booked'` on the shared `ParcelEventEmitter` instance (`backend/events/parcelEvents.js`) with `{ trackingId, destinationCity, customerEmail }` and immediately returns HTTP `201`. The listener registered at startup (`backend/listeners/notificationListener.js`) executes a non-blocking 2-second `setTimeout` simulating an SMS dispatch, logging `[NOTIFY] start <timestamp>` and `[NOTIFY] done <timestamp>` after the `requestLogger` has already logged the `201` response.
+After `POST /api/v1/parcels` saves the parcel to MongoDB, `parcelController.js` emits `'parcel-booked'` on the shared `ParcelEventEmitter` instance (`backend/events/parcelEvents.js`) with `{ trackingId, destinationCity, customerEmail }` and immediately returns HTTP `201`. The listener registered at startup (`backend/listeners/notificationListener.js`) executes a non-blocking 2-second `setTimeout` simulating an SMS dispatch, logging `[NOTIFY] start <timestamp>` and `[NOTIFY] done <timestamp>` after `requestLogger` has already logged the `201` response:
+
+```text
+[NOTIFY] start 2026-12-08T08:34:09.847Z | trackingId=SP17967188495848152 destination=Surat email=testcustomer1@example.com
+[POST] [/api/v1/parcels] [201] [395.82 ms]
+...
+[NOTIFY] done 2026-12-08T08:34:11.847Z | trackingId=SP17967188495848152
+```
 
 ---
 
