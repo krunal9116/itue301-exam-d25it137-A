@@ -7,6 +7,8 @@
   },
   "variable": [
     { "key": "baseUrl", "value": "http://localhost:5000/api/v1" },
+    { "key": "testEmail1", "value": "" },
+    { "key": "testEmail2", "value": "" },
     { "key": "customerToken", "value": "" },
     { "key": "secondCustomerToken", "value": "" },
     { "key": "agentToken", "value": "" },
@@ -22,6 +24,17 @@
         {
           "name": "Register Customer (201, ignores client role)",
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "const runId = Date.now() + '_' + Math.floor(Math.random() * 10000);",
+                  "pm.collectionVariables.set('testEmail1', 'test1_' + runId + '@example.com');",
+                  "pm.collectionVariables.set('testEmail2', 'test2_' + runId + '@example.com');"
+                ],
+                "type": "text/javascript"
+              }
+            },
             {
               "listen": "test",
               "script": {
@@ -44,7 +57,7 @@
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Test Customer One\",\n  \"email\": \"testcustomer1@example.com\",\n  \"password\": \"TestPass@123\",\n  \"phone\": \"9876500001\",\n  \"role\": \"agent\"\n}"
+              "raw": "{\n  \"name\": \"Test Customer One\",\n  \"email\": \"{{testEmail1}}\",\n  \"password\": \"TestPass@123\",\n  \"phone\": \"9876500001\",\n  \"role\": \"agent\"\n}"
             },
             "url": "{{baseUrl}}/auth/register"
           }
@@ -69,7 +82,7 @@
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Duplicate User\",\n  \"email\": \"testcustomer1@example.com\",\n  \"password\": \"TestPass@123\",\n  \"phone\": \"9876500002\"\n}"
+              "raw": "{\n  \"name\": \"Duplicate User\",\n  \"email\": \"{{testEmail1}}\",\n  \"password\": \"TestPass@123\",\n  \"phone\": \"9876500002\"\n}"
             },
             "url": "{{baseUrl}}/auth/register"
           }
@@ -94,7 +107,7 @@
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Test Customer Two\",\n  \"email\": \"testcustomer2@example.com\",\n  \"password\": \"TestPass@123\",\n  \"phone\": \"9876500003\"\n}"
+              "raw": "{\n  \"name\": \"Test Customer Two\",\n  \"email\": \"{{testEmail2}}\",\n  \"password\": \"TestPass@123\",\n  \"phone\": \"9876500003\"\n}"
             },
             "url": "{{baseUrl}}/auth/register"
           }
@@ -127,7 +140,7 @@
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"testcustomer1@example.com\",\n  \"password\": \"TestPass@123\"\n}"
+              "raw": "{\n  \"email\": \"{{testEmail1}}\",\n  \"password\": \"TestPass@123\"\n}"
             },
             "url": "{{baseUrl}}/auth/login"
           }
@@ -156,7 +169,7 @@
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"testcustomer2@example.com\",\n  \"password\": \"TestPass@123\"\n}"
+              "raw": "{\n  \"email\": \"{{testEmail2}}\",\n  \"password\": \"TestPass@123\"\n}"
             },
             "url": "{{baseUrl}}/auth/login"
           }
@@ -213,7 +226,7 @@
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"testcustomer1@example.com\",\n  \"password\": \"WrongPassword\"\n}"
+              "raw": "{\n  \"email\": \"{{testEmail1}}\",\n  \"password\": \"WrongPassword\"\n}"
             },
             "url": "{{baseUrl}}/auth/login"
           }

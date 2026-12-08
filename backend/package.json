@@ -5,7 +5,8 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "seed": "node scripts/seed.js"
+    "seed": "node scripts/seed.js",
+    "test:api": "newman run ../postman/SwiftParcel.postman_collection.json --env-var baseUrl=http://localhost:5001/api/v1"
   },
   "dependencies": {
     "bcrypt": "^5.1.1",
