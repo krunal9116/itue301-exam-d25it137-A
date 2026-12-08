@@ -61,6 +61,8 @@ Create `frontend/.env` (from `frontend/.env.example`):
 VITE_API_URL=http://localhost:5000/api/v1
 ```
 
+> **Note (macOS port 5000):** If macOS Control Center (AirPlay Receiver) occupies port `5000`, set `PORT=5001` in `backend/.env` and `VITE_API_URL=http://localhost:5001/api/v1` in `frontend/.env` (the local demonstration instance runs on port `5001`).
+
 ---
 
 ## MongoDB Configuration & Seed Script
