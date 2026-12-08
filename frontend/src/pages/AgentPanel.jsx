@@ -83,13 +83,13 @@ export default function AgentPanel() {
 
         <form onSubmit={handleStatusUpdate}>
           <div className="form-group">
-            <label htmlFor="parcelId">Parcel MongoDB ID</label>
+            <label htmlFor="parcelId">Parcel Tracking ID or MongoDB ID</label>
             <input
               id="parcelId"
               type="text"
               value={parcelId}
               onChange={(e) => setParcelId(e.target.value)}
-              placeholder="Enter parcel _id"
+              placeholder="Enter SP tracking ID or parcel _id"
               required
             />
           </div>

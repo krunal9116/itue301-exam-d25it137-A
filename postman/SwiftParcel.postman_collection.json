@@ -15,6 +15,7 @@
     { "key": "hubId", "value": "" },
     { "key": "nonOperationalHubId", "value": "" },
     { "key": "parcelId", "value": "" },
+    { "key": "parcelTrackingId", "value": "" },
     { "key": "cancellableParcelId", "value": "" }
   ],
   "item": [
@@ -461,6 +462,9 @@
                   "});",
                   "if (json.parcel && json.parcel._id) {",
                   "  pm.collectionVariables.set('parcelId', json.parcel._id);",
+                  "}",
+                  "if (json.trackingId) {",
+                  "  pm.collectionVariables.set('parcelTrackingId', json.trackingId);",
                   "}"
                 ],
                 "type": "text/javascript"
@@ -836,6 +840,37 @@
               "raw": "{\n  \"status\": \"in-transit\"\n}"
             },
             "url": "{{baseUrl}}/parcels/{{parcelId}}/status"
+          }
+        },
+        {
+          "name": "Update Status — Valid Next Status by Tracking ID in-transit -> out-for-delivery (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200 OK', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Parcel status updated to out-for-delivery via trackingId', function () {",
+                  "  pm.expect(pm.response.json().parcel.status).to.eql('out-for-delivery');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{agentToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"out-for-delivery\"\n}"
+            },
+            "url": "{{baseUrl}}/parcels/{{parcelTrackingId}}/status"
           }
         },
         {

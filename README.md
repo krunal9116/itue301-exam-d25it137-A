@@ -125,7 +125,7 @@ npm run build
 | `POST` | `/api/v1/parcels` | Customer | `201`, `400`, `401`, `403` | Book a parcel (server-calculated charge + async event) |
 | `GET` | `/api/v1/parcels/my` | Customer | `200`, `401`, `403` | List logged-in customer's parcels newest first |
 | `PATCH` | `/api/v1/parcels/:id/cancel` | Owner only | `200`, `400`, `401`, `403`, `404` | Atomically cancel a `booked` parcel |
-| `PATCH` | `/api/v1/parcels/:id/status` | Agent | `200`, `400`, `401`, `403`, `404`, `409` | Atomically advance parcel status along `FLOW` |
+| `PATCH` | `/api/v1/parcels/:id/status` | Agent | `200`, `400`, `401`, `403`, `404`, `409` | Atomically advance parcel status along `FLOW` (accepts MongoDB `_id` or `SP` `trackingId`) |
 
 ### Richardson Maturity Model Level 2
 
@@ -178,8 +178,8 @@ Measured against the running backend connected to MongoDB Atlas (with `PATCH /ap
 
 Executed `postman/SwiftParcel.postman_collection.json` via Newman against the running backend (`http://localhost:5001/api/v1`, connected to MongoDB Atlas):
 
-- **Requests executed:** 32 / 32
-- **Assertions passed:** 44 / 44 (0 failed)
+- **Requests executed:** 33 / 33
+- **Assertions passed:** 46 / 46 (0 failed)
 - **Verified status codes:** `200`, `201`, `400`, `401`, `403`, `404`, `409`
 - **Verified business rules:** 2 kg express parcel charge = ₹135 (manipulated client charge ignored), `X-Cache: MISS` → `HIT` → invalidation → `MISS`, sequential status flow enforcement, atomic owner-only cancellation, and non-blocking `201` response before `[NOTIFY] done`.
 

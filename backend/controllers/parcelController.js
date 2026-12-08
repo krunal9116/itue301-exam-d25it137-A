@@ -115,9 +115,28 @@ const cancelParcel = async (req, res, next) => {
   }
 };
 
+const buildParcelLookup = (identifier) => {
+  if (/^[a-fA-F0-9]{24}$/.test(identifier)) {
+    return { _id: identifier };
+  }
+  if (/^SP\d+$/.test(identifier)) {
+    return { trackingId: identifier };
+  }
+  return null;
+};
+
 const updateParcelStatus = async (req, res, next) => {
   try {
     const { status: nextStatus } = req.body || {};
+    const identifier = typeof req.params.id === 'string' ? req.params.id.trim() : '';
+    const lookupQuery = buildParcelLookup(identifier);
+
+    if (!lookupQuery) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid parcel identifier: provide a valid SP tracking ID or MongoDB ObjectId',
+      });
+    }
 
     if (!nextStatus || !FLOW.includes(nextStatus)) {
       return res.status(400).json({
@@ -126,7 +145,7 @@ const updateParcelStatus = async (req, res, next) => {
       });
     }
 
-    const existingParcel = await Parcel.findById(req.params.id);
+    const existingParcel = await Parcel.findOne(lookupQuery);
     if (!existingParcel) {
       return res.status(404).json({
         success: false,
@@ -153,7 +172,7 @@ const updateParcelStatus = async (req, res, next) => {
 
     const updatedParcel = await Parcel.findOneAndUpdate(
       {
-        _id: req.params.id,
+        ...lookupQuery,
         status: existingParcel.status,
       },
       {
