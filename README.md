@@ -2,7 +2,7 @@
 
 **Course:** ITUE301 — Advanced Web Development Frameworks (CHARUSAT)  
 **Roll Number:** D25IT137  
-**Batch:** A | **Set:** A
+**Set:** A
 
 SwiftParcel is a MERN-stack courier booking and tracking platform replacing manual phone bookings and spreadsheet tracking. Customers can register, log in, book parcels with live charge estimation, track parcel statuses, and cancel booked parcels. Delivery agents can update parcel statuses sequentially and toggle hub operational availability.
 
