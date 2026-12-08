@@ -1,0 +1,178 @@
+# SwiftParcel Courier Booking & Tracking System
+
+**Course:** ITUE301 — Advanced Web Development Frameworks (CHARUSAT)  
+**Roll Number:** D25IT137  
+**Batch:** A | **Set:** A
+
+SwiftParcel is a MERN-stack courier booking and tracking platform replacing manual phone bookings and spreadsheet tracking. Customers can register, log in, book parcels with live charge estimation, track parcel statuses, and cancel booked parcels. Delivery agents can update parcel statuses sequentially and toggle hub operational availability.
+
+---
+
+## Technology Stack
+
+- **Frontend:** React 18, Vite, JavaScript (JSX), React Router DOM, React Context API (`useState`, `useEffect`, `useContext`), `React.lazy` & `Suspense`, Fetch API, Plain CSS
+- **Backend:** Node.js, Express.js, MongoDB with Mongoose, `jsonwebtoken`, `bcrypt`, `node-cache`, Node.js `EventEmitter`, `dotenv`, `cors`
+
+---
+
+## Project Structure
+
+```text
+frontend/
+  src/
+    components/       # NavBar.jsx, ParcelCard.jsx, ProtectedRoute.jsx
+    pages/            # LoginPage.jsx, BookParcelPage.jsx, MyParcelsPage.jsx, AgentPanel.jsx
+    context/          # AuthContext.jsx
+    services/         # api.js
+    App.jsx, main.jsx, index.css
+  index.html, vite.config.js, package.json, .env.example
+
+backend/
+  config/             # db.js, cache.js
+  models/             # Customer.js, Hub.js, Parcel.js
+  controllers/        # authController.js, hubController.js, parcelController.js
+  routes/             # authRoutes.js, hubRoutes.js, parcelRoutes.js
+  middleware/         # requestLogger.js, authGuard.js, authorize.js, validateParcel.js, notFound.js, errorHandler.js
+  events/             # parcelEvents.js
+  listeners/          # notificationListener.js
+  scripts/            # seed.js
+  utils/              # calculateCharge.js
+  server.js, package.json, .env.example
+
+postman/
+  SwiftParcel.postman_collection.json
+```
+
+---
+
+## Required Environment Variables
+
+Create `backend/.env` (from `backend/.env.example`):
+
+```env
+MONGO_URI=mongodb://127.0.0.1:27017/swiftparcel
+JWT_SECRET=replace_with_your_secret
+PORT=5000
+```
+
+Create `frontend/.env` (from `frontend/.env.example`):
+
+```env
+VITE_API_URL=http://localhost:5000/api/v1
+```
+
+---
+
+## MongoDB Configuration & Seed Script
+
+1. Start a local MongoDB instance (default `mongodb://127.0.0.1:27017/swiftparcel`) or set `MONGO_URI` in `backend/.env` to your MongoDB Atlas connection string.
+2. Run the repeatable seed script to insert the three initial hubs (Anand, Ahmedabad, Vadodara) and demo accounts without deleting existing records:
+
+```bash
+cd backend
+npm run seed
+```
+
+Seeded demo accounts:
+- **Customer:** `customer@swiftparcel.local` / `Password@123`
+- **Agent:** `agent@swiftparcel.local` / `Password@123`
+
+---
+
+## Installation & Run Commands
+
+Install dependencies (if not already installed):
+
+```bash
+cd backend && npm install
+cd ../frontend && npm install
+```
+
+Start the backend server:
+
+```bash
+cd backend
+npm start
+# or: node server.js
+```
+
+Start the frontend development server:
+
+```bash
+cd frontend
+npm run dev
+```
+
+Build the frontend for production:
+
+```bash
+cd frontend
+npm run build
+```
+
+---
+
+## API Endpoints (`/api/v1`)
+
+| Method | Endpoint | Access | Description |
+|---|---|---|---|
+| `POST` | `/api/v1/auth/register` | Public | Register a new customer (forces `role: customer`) |
+| `POST` | `/api/v1/auth/login` | Public | Authenticate user and return 1-hour JWT |
+| `GET` | `/api/v1/hubs` | Public | List all hubs (cached 60s via `node-cache`) |
+| `PATCH` | `/api/v1/hubs/:id` | Agent | Toggle hub `isOperational` and invalidate cache |
+| `POST` | `/api/v1/parcels` | Customer | Book a parcel (server-calculated charge + async event) |
+| `GET` | `/api/v1/parcels/my` | Customer | List logged-in customer's parcels newest first |
+| `PATCH` | `/api/v1/parcels/:id/cancel` | Owner only | Atomically cancel a `booked` parcel |
+| `PATCH` | `/api/v1/parcels/:id/status` | Agent | Atomically advance parcel status along `FLOW` |
+
+### Richardson Maturity Model Level 2
+
+SwiftParcel's REST API reaches **Richardson Maturity Model Level 2** because it exposes resource-oriented URIs (`/hubs`, `/parcels`), uses standard HTTP methods (`GET`, `POST`, `PATCH`) according to their semantics, and returns meaningful HTTP status codes (`200`, `201`, `400`, `401`, `403`, `404`, `409`, `500`). It does not include hypermedia controls (HATEOAS links) in responses, which would be required for Level 3.
+
+---
+
+## Postman Collection
+
+Import `postman/SwiftParcel.postman_collection.json` into Postman. The collection uses collection variables (`baseUrl`, `customerToken`, `agentToken`, `hubId`, `parcelId`) and automatically extracts JWT tokens and IDs via test scripts, covering all positive and negative test cases.
+
+---
+
+## Lazy Loading Bundle-Size Measurements
+
+Measured via `cd frontend && npm run build` (Vite 5.4.21):
+
+| Configuration | Main JS filename | Size (kB) |
+|---|---|---|
+| Before lazy loading | `index-DSwahl16.js` | 176.03 kB (gzip: 56.76 kB) |
+| After lazy loading | `index-DYgRHd3q.js` | 174.82 kB (gzip: 56.79 kB) |
+
+After converting `AgentPanel` to `React.lazy(() => import('./pages/AgentPanel'))`, Vite generated a separate lazy chunk: `dist/assets/AgentPanel-BFEU1Rcf.js` (**2.50 kB**, gzip: 1.08 kB), which downloads only when an authenticated agent navigates to `/agent`.
+
+---
+
+## Cache Performance Measurements (`GET /api/v1/hubs`)
+
+> **Status: Pending manual Postman execution** (requires a running MongoDB instance and Postman client).
+
+| Trial | MISS (ms) | HIT (ms) |
+|---|---|---|
+| 1 | Pending | Pending |
+| 2 | Pending | Pending |
+| 3 | Pending | Pending |
+| Average | Pending | Pending |
+
+**How to record:** Start MongoDB and the backend (`npm start`), send `GET {{baseUrl}}/hubs` in Postman to record `MISS` (`X-Cache: MISS`), immediately resend within 60 seconds to record `HIT` (`X-Cache: HIT`), and repeat after cache invalidation (`PATCH /api/v1/hubs/:id`) or 60-second TTL expiry.
+
+**Interpretation:** In-memory `node-cache` (`HIT`) serves the serialized hub list directly from RAM without a MongoDB query or network round-trip, which is expected to reduce response latency compared to a database-backed `MISS` (exact difference to be filled after running the three Postman trials).
+
+---
+
+## Notification Processing
+
+After `POST /api/v1/parcels` saves the parcel to MongoDB, `parcelController.js` emits `'parcel-booked'` on the shared `ParcelEventEmitter` instance (`backend/events/parcelEvents.js`) with `{ trackingId, destinationCity, customerEmail }` and immediately returns HTTP `201`. The listener registered at startup (`backend/listeners/notificationListener.js`) executes a non-blocking 2-second `setTimeout` simulating an SMS dispatch, logging `[NOTIFY] start <timestamp>` and `[NOTIFY] done <timestamp>` after the `requestLogger` has already logged the `201` response.
+
+---
+
+## Scaling Analysis
+
+If SwiftParcel runs three backend instances behind a load balancer, each instance maintains its own isolated `node-cache` in memory, causing stale or inconsistent hub data across instances when one instance processes a `PATCH /hubs/:id` invalidation. Similarly, `EventEmitter` events remain local to the originating Node.js process and will be lost if that instance crashes before the 2-second notification completes. Replacing `node-cache` with a shared **Redis** cache and replacing in-process `EventEmitter` with a durable message queue such as **RabbitMQ** or **BullMQ** keeps API instances stateless and enables reliable horizontal scaling.
