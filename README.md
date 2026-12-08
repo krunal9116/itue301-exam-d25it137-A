@@ -116,16 +116,16 @@ npm run build
 
 ## API Endpoints (`/api/v1`)
 
-| Method | Endpoint | Access | Description |
-|---|---|---|---|
-| `POST` | `/api/v1/auth/register` | Public | Register a new customer (forces `role: customer`) |
-| `POST` | `/api/v1/auth/login` | Public | Authenticate user and return 1-hour JWT |
-| `GET` | `/api/v1/hubs` | Public | List all hubs (cached 60s via `node-cache`) |
-| `PATCH` | `/api/v1/hubs/:id` | Agent | Toggle hub `isOperational` and invalidate cache |
-| `POST` | `/api/v1/parcels` | Customer | Book a parcel (server-calculated charge + async event) |
-| `GET` | `/api/v1/parcels/my` | Customer | List logged-in customer's parcels newest first |
-| `PATCH` | `/api/v1/parcels/:id/cancel` | Owner only | Atomically cancel a `booked` parcel |
-| `PATCH` | `/api/v1/parcels/:id/status` | Agent | Atomically advance parcel status along `FLOW` |
+| Method | Endpoint | Access | Status Codes | Description |
+|---|---|---|---|---|
+| `POST` | `/api/v1/auth/register` | Public | `201`, `400`, `409` | Register a new customer (forces `role: customer`) |
+| `POST` | `/api/v1/auth/login` | Public | `200`, `400`, `401` | Authenticate user and return 1-hour JWT |
+| `GET` | `/api/v1/hubs` | Public | `200` | List all hubs (cached 60s via `node-cache`) |
+| `PATCH` | `/api/v1/hubs/:id` | Agent | `200`, `400`, `401`, `403`, `404` | Toggle hub `isOperational` and invalidate cache |
+| `POST` | `/api/v1/parcels` | Customer | `201`, `400`, `401`, `403` | Book a parcel (server-calculated charge + async event) |
+| `GET` | `/api/v1/parcels/my` | Customer | `200`, `401`, `403` | List logged-in customer's parcels newest first |
+| `PATCH` | `/api/v1/parcels/:id/cancel` | Owner only | `200`, `400`, `401`, `403`, `404` | Atomically cancel a `booked` parcel |
+| `PATCH` | `/api/v1/parcels/:id/status` | Agent | `200`, `400`, `401`, `403`, `404`, `409` | Atomically advance parcel status along `FLOW` |
 
 ### Richardson Maturity Model Level 2
 
@@ -136,6 +136,13 @@ SwiftParcel's REST API reaches **Richardson Maturity Model Level 2** because it 
 ## Postman Collection
 
 Import `postman/SwiftParcel.postman_collection.json` into Postman. The collection uses collection variables (`baseUrl`, `customerToken`, `agentToken`, `hubId`, `parcelId`) and automatically extracts JWT tokens and IDs via test scripts, covering all positive and negative test cases.
+
+To execute the full automated API test suite from the terminal against the running backend:
+
+```bash
+cd backend
+npm run test:api
+```
 
 ---
 
@@ -194,3 +201,12 @@ After `POST /api/v1/parcels` saves the parcel to MongoDB, `parcelController.js` 
 ## Scaling Analysis
 
 If SwiftParcel runs three backend instances behind a load balancer, each instance maintains its own isolated `node-cache` in memory, causing stale or inconsistent hub data across instances when one instance processes a `PATCH /hubs/:id` invalidation. Similarly, `EventEmitter` events remain local to the originating Node.js process and will be lost if that instance crashes before the 2-second notification completes. Replacing `node-cache` with a shared **Redis** cache and replacing in-process `EventEmitter` with a durable message queue such as **RabbitMQ** or **BullMQ** keeps API instances stateless and enables reliable horizontal scaling.
+
+---
+
+## Troubleshooting
+
+- **MongoDB Atlas SSL / IP Access Error (`SSL alert number 80`):** Add your current public IP address (or `0.0.0.0/0` temporarily) under **MongoDB Atlas → Security → Network Access → IP Access List**, and confirm the database user has read/write permissions.
+- **Port `5000` Conflict on macOS (`EADDRINUSE :::5000`):** macOS Control Center (AirPlay Receiver) binds port `5000` by default. Either disable AirPlay Receiver in System Settings or configure `PORT=5001` in `backend/.env` and `VITE_API_URL=http://localhost:5001/api/v1` in `frontend/.env`.
+- **JWT Authentication Errors (`401 Unauthorized`):** Ensure requests include `Authorization: Bearer <token>`, verify the token has not expired (1-hour TTL), and confirm `JWT_SECRET` in `backend/.env` did not change after the token was issued.
+- **Database Seeding Issues:** `npm run seed` is idempotent and skips existing hubs/users without deleting data; if demo logins fail, confirm `MONGO_URI` points to the `swiftparcel` database and re-run `cd backend && npm run seed`.
